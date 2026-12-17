@@ -13,8 +13,6 @@ public partial class SettingsViewModel : ViewModel
 
     private IDictionary<Theme, ApplicationTheme> SettingsDictionary = new Dictionary<Theme, ApplicationTheme>();
 
-    UserSettings _userSettings = new();
-
     IDatabaseConnection _databaseConnection;
 
     [ObservableProperty]
@@ -58,7 +56,7 @@ public partial class SettingsViewModel : ViewModel
     }
 
     [RelayCommand]
-    private void OnChangeTheme(string parameter)
+    private async Task OnChangeTheme(string parameter)
     {
         switch (parameter)
         {
@@ -67,7 +65,7 @@ public partial class SettingsViewModel : ViewModel
                 {
                     Wpf.Ui.Appearance.ApplicationThemeManager.Apply(Wpf.Ui.Appearance.ApplicationTheme.Light);
                     CurrentApplicationTheme = Wpf.Ui.Appearance.ApplicationTheme.Light;
-                    _userSettings.Theme = Theme.Light;
+                    await _databaseConnection.SaveAsync(new UserSettings { Theme = Theme.Light });
                 }
                 break;
             case "theme_dark":
@@ -75,16 +73,10 @@ public partial class SettingsViewModel : ViewModel
                 {
                     Wpf.Ui.Appearance.ApplicationThemeManager.Apply(Wpf.Ui.Appearance.ApplicationTheme.Dark);
                     CurrentApplicationTheme = Wpf.Ui.Appearance.ApplicationTheme.Dark;
-                    _userSettings.Theme = Theme.Dark;
+                    await _databaseConnection.SaveAsync(new UserSettings { Theme = Theme.Dark });
                 }
                 break;
             default: throw new ThemeNotImplementedException(parameter);
         }
-    }
-
-    [RelayCommand]
-    private void Save()
-    {
-        _databaseConnection.SaveAsync(_userSettings);
     }
 }

@@ -1,25 +1,21 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using WinTracker.Database;
 using WinTracker.Models;
-using WinTracker.Utils;
+using WinTracker.Services;
 
 namespace WinTracker.ViewModels
 {
     public partial class HomeViewModel : ViewModel
     {
-        private ITrackingService _trackingService;
-
-        private IDatabaseConnection _databaseConnection;
+        private readonly ITrackingService _trackingService;
 
         [ObservableProperty]
-        public ApplicationInfos _applicationInfos = new();
+        private ApplicationInfos _applicationInfos = new();
 
         public HomeViewModel(IDatabaseConnection database, ITrackingService tracking)
         {
-
-            _databaseConnection = database;
             _trackingService = tracking;
-            _databaseConnection.DeleteOldFile();
+            database.DeleteOldFile();
 
             StartTracking();
         }
@@ -27,9 +23,7 @@ namespace WinTracker.ViewModels
         private async void StartTracking()
         {
             ApplicationInfos = await _trackingService.LoadAsync();
-            await Task.Run(_trackingService.TrackActiveWindow);
-            return;
+            await _trackingService.RunAsync();
         }
     }
-
 }

@@ -7,13 +7,15 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
-using System.Windows.Threading;
+using WinTracker.Communication;
 using WinTracker.Database;
+using WinTracker.Models;
 using WinTracker.Services;
-using WinTracker.Utils;
 using Wpf.Ui;
+using Wpf.Ui.Appearance;
 
 namespace WinTracker;
 
@@ -49,8 +51,12 @@ public partial class App
                 // TaskBar manipulation
                 _ = services.AddSingleton<ITaskBarService, TaskBarService>();
 
+                // Tracking and storage
+                _ = services.AddSingleton(TimeProvider.System);
+                _ = services.AddSingleton<IForegroundApplicationProvider, ForegroundApplicationProvider>();
                 _ = services.AddSingleton<ITrackingService, TrackingService>();
-                _ = services.AddSingleton<IDatabaseConnection, JsonDatabase>();
+                _ = services.AddSingleton<IDatabaseConnection>(_ => new JsonDatabase());
+
                 // Service containing navigation, same as INavigationWindow... but without window
                 _ = services.AddSingleton<INavigationService, NavigationService>();
 
@@ -83,23 +89,30 @@ public partial class App
     private async void OnStartup(object sender, StartupEventArgs e)
     {
         await _host.StartAsync();
+
+        UserSettings? settings = await Services.GetRequiredService<IDatabaseConnection>().LoadUserSettingsAsync();
+        if (settings?.Theme is Theme.Dark) ApplicationThemeManager.Apply(ApplicationTheme.Dark);
     }
 
     /// <summary>
     /// Occurs when the application is closing.
     /// </summary>
-    private async void OnExit(object sender, ExitEventArgs e)
+    private void OnExit(object sender, ExitEventArgs e)
     {
-        await _host.StopAsync();
+        // Wait here: the process ends when this method returns, and the last seconds would be lost.
+        Task.Run(async () =>
+        {
+            try
+            {
+                await Services.GetRequiredService<ITrackingService>().SaveAsync();
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Debug.WriteLine($"[ERR] The last seconds were not saved, {ex.Message}");
+            }
+            await _host.StopAsync();
+        }).GetAwaiter().GetResult();
 
         _host.Dispose();
-    }
-
-    /// <summary>
-    /// Occurs when an exception is thrown by an application but not handled.
-    /// </summary>
-    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
-    {
-        // For more info see https://docs.microsoft.com/en-us/dotnet/api/system.windows.application.dispatcherunhandledexception?view=windowsdesktop-6.0
     }
 }
