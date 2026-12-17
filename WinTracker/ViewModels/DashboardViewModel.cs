@@ -1,4 +1,4 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiveChartsCore;
 using LiveChartsCore.SkiaSharpView.Extensions;
@@ -9,7 +9,6 @@ using System.Windows.Input;
 using WinTracker.Database;
 using WinTracker.Models;
 using WinTracker.Utils;
-using Wpf.Ui.Demo.Mvvm.ViewModels;
 
 namespace WinTracker.ViewModels
 {

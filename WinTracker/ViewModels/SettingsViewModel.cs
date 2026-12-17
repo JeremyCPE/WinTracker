@@ -1,11 +1,10 @@
-﻿
+
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using WinTracker.Database;
 using WinTracker.Models;
 using WinTracker.Utils;
 using Wpf.Ui.Appearance;
-using Wpf.Ui.Demo.Mvvm.ViewModels;
 
 namespace WinTracker.ViewModels;
 public partial class SettingsViewModel : ViewModel

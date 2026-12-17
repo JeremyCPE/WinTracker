@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -16,22 +16,6 @@
     <PackageReference Include="System.Management" Version="8.0.0" />
     <PackageReference Include="System.Runtime" Version="4.3.1" />
     <PackageReference Include="WPF-UI" Version="3.0.5" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Page Include="App.xaml" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Resource Include="Dictionary.xaml" />
-	<Resource Include="Assets\img_contact.png" />
-	<Resource Include="Assets\img_home.png" />
-	<Resource Include="Assets\img_message.png" />
-	<Resource Include="Assets\img_setting.png" />
-	<Resource Include="Assets\img_signout.png" />
-	<Resource Include="Assets\tgBtn_default.png" />
-	<Resource Include="Assets\tgBtn_MouseOver.png" />
-	<Resource Include="Assets\img_dashboard.png" />
   </ItemGroup>
 
 </Project>

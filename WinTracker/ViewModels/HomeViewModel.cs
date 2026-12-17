@@ -1,8 +1,7 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using WinTracker.Database;
 using WinTracker.Models;
 using WinTracker.Utils;
-using Wpf.Ui.Demo.Mvvm.ViewModels;
 
 namespace WinTracker.ViewModels
 {

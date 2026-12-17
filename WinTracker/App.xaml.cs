@@ -1,4 +1,4 @@
-﻿// This Source Code Form is subject to the terms of the MIT License.
+// This Source Code Form is subject to the terms of the MIT License.
 // If a copy of the MIT was not distributed with this file, You can obtain one at https://opensource.org/licenses/MIT.
 // Copyright (C) Leszek Pomianowski and WPF UI Contributors.
 // All Rights Reserved.
@@ -11,7 +11,6 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using WinTracker.Database;
-using WinTracker.Models;
 using WinTracker.Services;
 using WinTracker.Utils;
 using Wpf.Ui;
@@ -66,9 +65,6 @@ public partial class App
                 _ = services.AddSingleton<ViewModels.HomeViewModel>();
                 _ = services.AddSingleton<Views.Settings>();
                 _ = services.AddSingleton<ViewModels.SettingsViewModel>();
-
-                // Configuration
-                _ = services.Configure<AppConfig>(context.Configuration.GetSection(nameof(AppConfig)));
             }
         )
         .Build();
