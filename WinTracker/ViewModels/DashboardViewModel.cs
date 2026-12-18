@@ -1,87 +1,57 @@
-﻿using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView.Extensions;
+using LiveChartsCore.SkiaSharpView;
 using LiveChartsCore.SkiaSharpView.Painting;
 using LiveChartsCore.SkiaSharpView.VisualElements;
 using SkiaSharp;
-using System.Windows.Input;
 using WinTracker.Database;
 using WinTracker.Models;
+using WinTracker.Services;
 using WinTracker.Utils;
-using Wpf.Ui.Demo.Mvvm.ViewModels;
 
 namespace WinTracker.ViewModels
 {
-    public partial class DashboardViewModel : ViewModel
+    public partial class DashboardViewModel(IDatabaseConnection database, ITrackingService tracking) : ViewModel
     {
-
-        private static int _index = 0;
+        [ObservableProperty]
+        private DateTime _toDate = DateTime.Today;
 
         [ObservableProperty]
-        private DateTime _toDate;
+        private DateTime _fromDate = DateTime.Today;
 
         [ObservableProperty]
-        private DateTime _fromDate;
+        private IEnumerable<ISeries> _series = [];
 
-        [ObservableProperty]
-        private IEnumerable<ISeries> _series;
+        public LabelVisual Title { get; } = new() { Text = "Time used (minutes)" };
 
-        private IDatabaseConnection _databaseConnection;
-        private ITrackingService _trackingService;
+        /// <summary>Show the current figures each time the page is opened.</summary>
+        public override async void OnNavigatedTo() => await ApplyDate();
 
-        public ICommand ApplyDateCommand { get; set; }
-
-        public LabelVisual Title { get; set; } =
-            new LabelVisual
+        [RelayCommand]
+        private async Task ApplyDate()
+        {
+            try
             {
-                Text = "Time Used",
-            };
-
-        public DashboardViewModel(IDatabaseConnection database, ITrackingService tracking)
-        {
-            _databaseConnection = database;
-            _trackingService = tracking;
-
-            ApplyDateCommand = new RelayCommand(ApplyDateOnClick);
-
-            FromDate = DateTime.Today;
-            ToDate = DateTime.Today;
-
-            Load();
-
-
-        }
-
-        private async void Load()
-        {
-            ApplicationInfos appInfos = await _trackingService.LoadAsync();
-            IEnumerable<double> totalSeconds = appInfos.List.AsEnumerable().Select(x => (double)x.TimeElapsed.TotalSeconds);
-            string[] processNames = appInfos.List.AsEnumerable().Select(x => x.ProcessInfo.ProcessName).ToArray();
-
-            LoadSeries(totalSeconds, processNames);
-        }
-
-        public async void ApplyDateOnClick()
-        {
-            List<ApplicationInfo> appInfos = await _databaseConnection.LoadManyAsync(DateOnly.FromDateTime(FromDate), DateOnly.FromDateTime(ToDate));
-
-            IEnumerable<double> totalSeconds = appInfos.AsEnumerable().Select(x => (double)x.TimeElapsed.TotalSeconds);
-            string[] processNames = appInfos.AsEnumerable().Select(x => x.ProcessInfo.ProcessName).ToArray();
-
-            LoadSeries(totalSeconds, processNames);
-
-        }
-        private void LoadSeries(IEnumerable<double> totalSeconds, string[] processNames)
-        {
-            Series =
-
-            totalSeconds.AsPieSeries((value, series) =>
+                // Today is saved every few seconds only: write it first, the files are then up to date.
+                await tracking.SaveAsync();
+                List<ApplicationInfo> applications = await database.LoadManyAsync(
+                    DateOnly.FromDateTime(FromDate), DateOnly.FromDateTime(ToDate));
+                Series = applications.OrderByDescending(a => a.TimeElapsed).Select(ToSlice).ToArray();
+            }
+            catch (Exception ex) when (ex is GetManyFilesException or System.IO.IOException or UnauthorizedAccessException)
             {
-                series.Name = processNames[_index++ % totalSeconds.Count()];
-                series.DataLabelsPosition = LiveChartsCore.Measure.PolarLabelsPosition.Outer;
-                series.DataLabelsPaint = new SolidColorPaint(new SKColor(30, 30, 30));
-            });
+                Series = [];
+            }
         }
+
+        // The name is taken from the application itself: a counter shared between two loads gave it to another slice.
+        private static ISeries ToSlice(ApplicationInfo application) => new PieSeries<double>
+        {
+            Name = application.ProcessInfo.ProcessName,
+            Values = [Math.Round(application.TimeElapsed.TotalMinutes, 1)],
+            DataLabelsPosition = LiveChartsCore.Measure.PolarLabelsPosition.Outer,
+            DataLabelsPaint = new SolidColorPaint(new SKColor(30, 30, 30)),
+        };
     }
 }
